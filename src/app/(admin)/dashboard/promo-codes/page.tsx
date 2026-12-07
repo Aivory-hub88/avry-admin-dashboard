@@ -83,18 +83,28 @@ const PRODUCT_GROUPS: {
     label: "Operating Plan",
     hint: "subscriptions — discounts the charge it's used on, renewals are full price",
     options: [
-      { value: "operational", label: "Operational monthly ($20)" },
-      { value: "business", label: "Business monthly ($99)" },
-      { value: "operational_annual", label: "Operational annual ($240)" },
-      { value: "business_annual", label: "Business annual ($1,188)" },
+      { value: "operational", label: "Operational monthly ($15)" },
+      { value: "business", label: "Business monthly ($50)" },
+      { value: "operational_annual", label: "Operational annual ($180)" },
+      { value: "business_annual", label: "Business annual ($600)" },
+    ],
+  },
+  {
+    label: "Aivory Mail",
+    hint: "discounts the charge it's used on, renewals are full price",
+    options: [
+      { value: "mail_annual", label: "Mail plan, 15 mailboxes ($15/year)" },
+      { value: "mail_extra_1", label: "+1 mailbox ($0.50/year)" },
+      { value: "mail_extra_5", label: "+5 mailboxes ($2/year)" },
+      { value: "mail_extra_10", label: "+10 mailboxes ($5/year)" },
+      { value: "mail_assistant", label: "Mail Assistant ($5/month)" },
     ],
   },
   {
     label: "One-time",
     options: [
-      { value: "ai_snapshot", label: "Business Operations Assessment" },
-      { value: "ai_blueprint", label: "Transformation Blueprint" },
-      { value: "ai_fullstack", label: "Complete Transformation Package" },
+      { value: "ai_starter", label: "Starter Transformation Package ($79)" },
+      { value: "ai_fullstack", label: "Complete Transformation Package ($99)" },
     ],
   },
   {
@@ -102,8 +112,16 @@ const PRODUCT_GROUPS: {
     options: [{ value: "credits_", label: "Intelligence Credit packs (all)" }],
   },
 ];
-const APPLIES_TO = PRODUCT_GROUPS.flatMap((g) => g.options);
-const SUBSCRIPTION_PRODUCTS = PRODUCT_GROUPS[0].options.map((o) => o.value);
+// No longer sold, so not offered above; older codes still name them.
+const RETIRED_PRODUCTS = [
+  { value: "ai_snapshot", label: "Business Operations Assessment" },
+  { value: "ai_blueprint", label: "Transformation Blueprint" },
+];
+const APPLIES_TO = [...PRODUCT_GROUPS.flatMap((g) => g.options), ...RETIRED_PRODUCTS];
+const groupValues = (label: string) =>
+  PRODUCT_GROUPS.find((g) => g.label === label)!.options.map((o) => o.value);
+const SUBSCRIPTION_PRODUCTS = groupValues("Operating Plan");
+const MAIL_PRODUCTS = groupValues("Aivory Mail");
 
 const STAGE_STYLES: Record<Lead["stage"], string> = {
   paid: "bg-[#b7cba6]/20 text-[#b7cba6]",
@@ -614,9 +632,10 @@ export default function PromoCodesPage() {
   // custom code or an explicit prefix wins over the affiliate-derived one.
   const usesCustomCode = countNum === 1 && customCode.trim() !== "";
   const effectivePrefix = usesCustomCode ? null : prefix.trim() || derivedPrefix;
-  const allSubscriptions =
-    appliesTo.length === SUBSCRIPTION_PRODUCTS.length &&
-    SUBSCRIPTION_PRODUCTS.every((p) => appliesTo.includes(p));
+  const isExactly = (products: string[]) =>
+    appliesTo.length === products.length && products.every((p) => appliesTo.includes(p));
+  const allSubscriptions = isExactly(SUBSCRIPTION_PRODUCTS);
+  const allMail = isExactly(MAIL_PRODUCTS);
 
   const filters = useMemo(
     () => ({
@@ -1118,6 +1137,14 @@ export default function PromoCodesPage() {
                 className={chipClass(allSubscriptions)}
               >
                 All Operating Plans
+              </button>
+              <button
+                type="button"
+                onClick={() => setAppliesTo(MAIL_PRODUCTS)}
+                aria-pressed={allMail}
+                className={chipClass(allMail)}
+              >
+                All Aivory Mail
               </button>
             </div>
             {PRODUCT_GROUPS.map((group) => (
