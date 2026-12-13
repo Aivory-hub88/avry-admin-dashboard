@@ -94,9 +94,9 @@ const PRODUCT_GROUPS: {
     hint: "discounts the charge it's used on, renewals are full price",
     options: [
       { value: "mail_annual", label: "Mail plan, 15 mailboxes ($15/year)" },
-      { value: "mail_extra_1", label: "+1 mailbox ($0.50/year)" },
-      { value: "mail_extra_5", label: "+5 mailboxes ($2/year)" },
-      { value: "mail_extra_10", label: "+10 mailboxes ($5/year)" },
+      { value: "mail_extra_1", label: "+1 mailbox ($1/year)" },
+      { value: "mail_extra_5", label: "+5 mailboxes ($5/year)" },
+      { value: "mail_extra_10", label: "+10 mailboxes ($10/year)" },
       { value: "mail_assistant", label: "Mail Assistant ($5/month)" },
     ],
   },
