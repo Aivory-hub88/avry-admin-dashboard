@@ -3,13 +3,13 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import DataTable, { Column } from "@/components/shared/DataTable";
 import ErrorState from "@/components/shared/ErrorState";
-import { FreeMonthsPicker } from "@/components/admin/ExtendPartnerAccessModal";
 import { useAuth } from "@/hooks/useAuth";
 import { bffFetch } from "@/lib/bff";
-import { DEFAULT_PARTNER_FREE_MONTHS, describePartnerAccess, type PartnerFreeMonths } from "@/lib/partnerAccess";
-import { generatePassword } from "@/lib/password";
 
-/** Logins distributors use at partner.aivory.uk. All logins of a company see the same data. */
+/**
+ * Logins distributors use at partner.aivory.uk. They are not Aivory accounts and
+ * open nothing else. All logins of a company see the same data.
+ */
 
 const PARTNER_URL = "https://partner.aivory.uk";
 
@@ -17,8 +17,8 @@ interface Login extends Record<string, unknown> {
   id: string;
   email: string;
   company_name: string;
-  isActive: boolean;
-  partner_expires_at: string | null;
+  is_active: boolean;
+  last_login_at: string | null;
   created_at: string;
 }
 
@@ -28,6 +28,9 @@ interface Credentials {
   password: string;
   isNew: boolean;
 }
+
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString("en-GB", { timeZone: "Asia/Jakarta" });
 
 type Pending = { login: Login; action: "reset" | "suspend" };
 
@@ -53,6 +56,7 @@ async function call(path: string, method: string, body?: unknown) {
 export default function DistributorsPage() {
   const { role, isLoading: roleLoading } = useAuth();
   const [logins, setLogins] = useState<Login[]>([]);
+  const [companies, setCompanies] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -60,7 +64,6 @@ export default function DistributorsPage() {
   const [query, setQuery] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
-  const [months, setMonths] = useState<PartnerFreeMonths>(DEFAULT_PARTNER_FREE_MONTHS);
   // Shown until dismissed: the password cannot be read again afterwards.
   const [credentials, setCredentials] = useState<Credentials | null>(null);
   const [copied, setCopied] = useState(false);
@@ -69,9 +72,9 @@ export default function DistributorsPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const data = await call("/api/admin/admin-accounts", "GET");
-      const rows: (Login & { account_type: string })[] = data.admins ?? [];
-      setLogins(rows.filter((r) => r.account_type === "partner"));
+      const data = await call("/api/admin/distributors", "GET");
+      setLogins(data.logins ?? []);
+      setCompanies((data.distributors ?? []).map((d: { company_name: string }) => d.company_name));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load distributors");
     } finally {
@@ -100,26 +103,11 @@ export default function DistributorsPage() {
     setCredentials(next);
   };
 
-  // One spelling per company, so a second login joins it instead of standing apart.
-  const companies = [
-    ...new Map(logins.map((l) => [(l.company_name ?? "").trim().toLowerCase(), (l.company_name ?? "").trim()])),
-  ].sort((a, b) => a[1].localeCompare(b[1]));
-
   const create = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const typed = company.trim().replace(/\s+/g, " ");
-      const name = companies.find(([key]) => key === typed.toLowerCase())?.[1] ?? typed;
-      const address = email.trim().toLowerCase();
-      const password = generatePassword();
-      await call("/api/admin/create", "POST", {
-        email: address,
-        password,
-        accountType: "partner",
-        companyName: name,
-        freeMonths: months,
-      });
-      show({ company: name, email: address, password, isNew: true });
+      const { login } = await call("/api/admin/distributors", "POST", { company_name: company, email });
+      show({ company: login.company_name, email: login.email, password: login.password, isNew: true });
       setCompany("");
       setEmail("");
       await load();
@@ -131,10 +119,10 @@ export default function DistributorsPage() {
     const { login, action } = pending;
     run(async () => {
       if (action === "suspend") {
-        await call(`/api/admin/admin-accounts/${login.id}/suspend`, "PATCH");
+        await call(`/api/admin/distributors/${login.id}`, "PATCH", { is_active: false });
       } else {
-        const data = await call(`/api/admin/users/${login.id}/reset-password`, "POST", { mode: "generate" });
-        show({ company: login.company_name, email: login.email, password: data.password, isNew: false });
+        const { login: made } = await call(`/api/admin/distributors/${login.id}/password`, "POST");
+        show({ company: made.company_name, email: made.email, password: made.password, isNew: false });
       }
       setPending(null);
       await load();
@@ -143,7 +131,7 @@ export default function DistributorsPage() {
 
   const reactivate = (login: Login) =>
     run(async () => {
-      await call(`/api/admin/admin-accounts/${login.id}/reactivate`, "PATCH");
+      await call(`/api/admin/distributors/${login.id}`, "PATCH", { is_active: true });
       await load();
     });
 
@@ -161,22 +149,22 @@ export default function DistributorsPage() {
     },
     { key: "email", header: "Email", sortable: true },
     {
-      key: "partner_expires_at",
-      header: "User dashboard access",
-      render: (l) => describePartnerAccess(l.partner_expires_at)?.label ?? "—",
+      key: "last_login_at",
+      header: "Last sign-in",
+      render: (l) => (l.last_login_at ? formatDate(l.last_login_at) : "never"),
     },
     {
       key: "created_at",
       header: "Added",
       sortable: true,
-      render: (l) => new Date(l.created_at).toLocaleDateString("en-GB", { timeZone: "Asia/Jakarta" }),
+      render: (l) => formatDate(l.created_at),
     },
     {
-      key: "isActive",
+      key: "is_active",
       header: "Status",
       render: (l) => (
-        <span className={l.isActive ? "text-[#b7cba6]" : "text-gray-400"}>
-          {l.isActive ? "active" : "suspended"}
+        <span className={l.is_active ? "text-[#b7cba6]" : "text-gray-400"}>
+          {l.is_active ? "active" : "suspended"}
         </span>
       ),
     },
@@ -189,8 +177,8 @@ export default function DistributorsPage() {
             New password
           </button>
           <button type="button" disabled={busy} className={buttonClass}
-            onClick={() => (l.isActive ? ask(l, "suspend") : reactivate(l))}>
-            {l.isActive ? "Suspend" : "Reactivate"}
+            onClick={() => (l.is_active ? ask(l, "suspend") : reactivate(l))}>
+            {l.is_active ? "Suspend" : "Reactivate"}
           </button>
         </div>
       ),
@@ -211,7 +199,8 @@ export default function DistributorsPage() {
       <div>
         <h1 className="text-xl font-semibold text-gray-100">Distributors</h1>
         <p className="mt-1 text-sm text-gray-400">
-          Logins for partner.aivory.uk. Every login of the same company sees the same affiliates and commission.
+          Logins for partner.aivory.uk only, separate from user dashboard accounts. Every login of the same company
+          sees the same affiliates and commission.
         </p>
       </div>
 
@@ -225,20 +214,13 @@ export default function DistributorsPage() {
               onChange={(e) => setCompany(e.target.value)} className={`${inputClass} mt-1`} />
           </label>
           <datalist id="distributor-companies">
-            {companies.map(([key, name]) => <option key={key} value={name} />)}
+            {companies.map((name) => <option key={name} value={name} />)}
           </datalist>
           <label className="block text-xs font-medium text-gray-400">
             Login email
             <input required type="email" maxLength={200} autoComplete="off" value={email}
               onChange={(e) => setEmail(e.target.value)} className={`${inputClass} mt-1`} />
           </label>
-        </div>
-        <div className="max-w-md">
-          <FreeMonthsPicker value={months} onChange={setMonths} />
-          <p className="mt-1.5 text-xs text-gray-500">
-            The login also opens the Aivory user dashboard at Enterprise level, free for this long. Access to
-            partner.aivory.uk does not run out.
-          </p>
         </div>
         <button type="submit" disabled={busy}
           className="rounded-lg bg-[#b7cba6] px-4 py-2 text-sm font-medium text-[#1d1d1b] disabled:opacity-50">
@@ -283,7 +265,7 @@ export default function DistributorsPage() {
           <p className="text-sm text-gray-200">
             {pending.action === "suspend"
               ? `Suspend ${pending.login.email}? They can no longer use the partner dashboard. Affiliate codes keep working.`
-              : `Make a new password for ${pending.login.email}? The current one stops working and they are signed out.`}
+              : `Make a new password for ${pending.login.email}? The current password and any passkeys stop working, and they are signed out.`}
           </p>
           <div className="mt-3 flex gap-2">
             <button type="button" disabled={busy} className={buttonClass} onClick={confirm}>
