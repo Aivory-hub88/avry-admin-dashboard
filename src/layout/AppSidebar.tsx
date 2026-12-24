@@ -26,6 +26,7 @@ const allNavItems = [
   { name: "Users & Credits", path: "/dashboard/users", icon: <UserCircleIcon />, superadminOnly: false },
   { name: "Payments", path: "/dashboard/payments", icon: <TableIcon />, superadminOnly: false },
   { name: "Promo Codes", path: "/dashboard/promo-codes", icon: <TaskIcon />, superadminOnly: false },
+  { name: "Distributors", path: "/dashboard/distributors", icon: <GroupIcon />, superadminOnly: true },
   { name: "Distributor PINs", path: "/dashboard/partner-pins", icon: <TaskIcon />, superadminOnly: false },
   { name: "Affiliates", path: "/dashboard/affiliates", icon: <UserCircleIcon />, superadminOnly: false },
   { name: "Commission", path: "/dashboard/commission", icon: <PieChartIcon />, superadminOnly: false },
