@@ -4,6 +4,7 @@ import { bffFetch } from "@/lib/bff";
 import React, { useState } from "react";
 import { X, Copy, RefreshCw } from "lucide-react";
 import { PasswordStrengthMeter } from "../ui/password-strength-meter/PasswordStrengthMeter";
+import { generatePassword } from "@/lib/password";
 import { ALL_MODULES, DEFAULT_DEMO_MODULES, HOME_MODULE_KEY } from "@/lib/demoModules";
 import { DEFAULT_PARTNER_FREE_MONTHS, type PartnerFreeMonths } from "@/lib/partnerAccess";
 import { FreeMonthsPicker } from "./ExtendPartnerAccessModal";
@@ -64,12 +65,7 @@ export function CreateAdminModal({
   };
 
   const handleGeneratePassword = () => {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?";
-    let newPass = "";
-    for (let i = 0; i < 16; i++) {
-      newPass += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    setGeneratedPassword(newPass);
+    setGeneratedPassword(generatePassword());
   };
 
   const handleCopyPassword = async () => {
