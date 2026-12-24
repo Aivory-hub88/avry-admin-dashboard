@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { bffFetch } from "@/lib/bff";
+import { downloadCsv } from "@/lib/csv";
 import DataTable, { Column } from "@/components/shared/DataTable";
 import LoadingSkeleton from "@/components/shared/LoadingSkeleton";
 import ErrorState from "@/components/shared/ErrorState";
@@ -77,16 +78,6 @@ function formatDate(value: string | null): string {
     : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-/**
- * Escapes one CSV field. Excel treats a leading =, +, - or @ as a formula, and
- * these values come from a public form — quoting alone would not stop it.
- */
-function csvCell(value: unknown): string {
-  const raw = value === null || value === undefined ? "" : String(value);
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
 export default function FreeAssessmentPage() {
   const [days, setDays] = useState(30);
   const [data, setData] = useState<ApiPayload | null>(null);
@@ -128,15 +119,7 @@ export default function FreeAssessmentPage() {
     const rows = filteredLeads.map((l) => [
       l.email, l.company_name, l.industry, l.company_size, l.score, l.maturity, l.source, l.created_at,
     ]);
-    const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
-    // ﻿ so Excel opens it as UTF-8 rather than mangling accented names.
-    const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `free-assessment-leads-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv("free-assessment-leads", headers, rows);
   }, [filteredLeads]);
 
   const columns: Column<Lead>[] = [

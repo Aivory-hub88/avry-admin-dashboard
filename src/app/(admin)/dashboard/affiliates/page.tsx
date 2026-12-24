@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import DataTable, { Column } from "@/components/shared/DataTable";
 import ErrorState from "@/components/shared/ErrorState";
 import { bffFetch } from "@/lib/bff";
+import { downloadCsv } from "@/lib/csv";
 
 /** Every affiliate, across all distributors. Distributors manage them at partner.aivory.uk. */
 
@@ -89,9 +90,25 @@ const columns: Column<Affiliate>[] = [
     key: "created_at",
     header: "Added",
     sortable: true,
-    render: (a) => new Date(a.created_at).toLocaleDateString("en-GB", { timeZone: "Asia/Jakarta" }),
+    render: (a) => formatDate(a.created_at),
   },
 ];
+
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString("en-GB", { timeZone: "Asia/Jakarta" });
+
+function exportCsv(rows: Affiliate[]) {
+  downloadCsv(
+    "aivory-affiliates",
+    ["Name", "Phone", "Email", "Distributor", "Code", "Leads", "Checkouts", "Paid",
+      "Conversion (%)", "Sales (USD)", "Status", "Added"],
+    rows.map((a) => [
+      a.name, a.phone, a.email, a.company_name, a.code, a.applied_users, a.checkout_users,
+      a.paid_users, Math.round(a.conversion_rate * 1000) / 10, a.revenue_usd,
+      a.active ? "active" : "inactive", formatDate(a.created_at),
+    ])
+  );
+}
 
 export default function AffiliatesPage() {
   const [rows, setRows] = useState<Affiliate[]>([]);
@@ -163,6 +180,16 @@ export default function AffiliatesPage() {
                 <option key={key} value={key} className="bg-[#2a2a27]">{name}</option>
               ))}
             </select>
+          }
+          actionSlot={
+            <button
+              type="button"
+              onClick={() => exportCsv(shown)}
+              disabled={shown.length === 0}
+              className="rounded-lg border border-white/[0.07] bg-white/5 px-3 py-2 text-sm text-gray-200 transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Export CSV
+            </button>
           }
           emptyMessage={rows.length ? "No affiliate matches" : "No affiliates yet"}
         />
