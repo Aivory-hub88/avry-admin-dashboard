@@ -20,9 +20,9 @@ export default function AuthLayout({
               <Link href="/" className="block mb-4">
                 <Image
                   width={231}
-                  height={48}
-                  src="/admin/aivory-logo.svg"
-                  alt="Aivory Logo"
+                  height={34}
+                  src="/admin/aivory-wordmark.svg"
+                  alt="Aivory"
                 />
               </Link>
               <p className="text-center text-gray-400 dark:text-white/60">

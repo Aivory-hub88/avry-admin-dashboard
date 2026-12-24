@@ -6,9 +6,10 @@ import { deleteCookie } from "@/lib/cookies";
 import { refreshSession, storeSession, safeNextPath } from "@/lib/sessionRefresh";
 import { bffFetch } from "@/lib/bff";
 import { decodeJwt } from "@/lib/jwt";
+import { passkeySignInUrl, passkeysSupported, signInWithPasskey } from "@/lib/passkey";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 
 function SignInFormInner() {
   const router = useRouter();
@@ -53,17 +54,45 @@ function SignInFormInner() {
     }
   }, [searchParams]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const [passkeys, setPasskeys] = useState(false);
+  useEffect(() => setPasskeys(passkeysSupported()), []);
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    return signIn(
+      () =>
+        bffFetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        }),
+      "Invalid email or password."
+    );
+  };
+
+  const handlePasskey = () => {
+    const elsewhere = passkeySignInUrl(window.location.hostname, searchParams.get("next"));
+    if (elsewhere) return window.location.assign(elsewhere);
+    return signIn(signInWithPasskey, "Passkey not recognized. Try again or use your password.");
+  };
+
+  // Arrived from the admin.aivory.id button: ask for the passkey right away.
+  const prompted = useRef(false);
+  useEffect(() => {
+    if (resuming || prompted.current || searchParams.get("passkey") !== "1") return;
+    prompted.current = true;
+    if (passkeysSupported()) handlePasskey();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resuming, searchParams]);
+
+  /** Password and passkey differ only in how they get the response. */
+  const signIn = async (request: () => Promise<Response | null>, rejected: string) => {
     setError(null);
     setIsLoading(true);
 
     try {
-      const res = await bffFetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      const res = await request();
+      if (!res) return;
 
       if (res.status === 403) {
         setError("Insufficient permissions. This account does not have admin access.");
@@ -71,7 +100,7 @@ function SignInFormInner() {
       }
 
       if (res.status === 401) {
-        setError("Invalid email or password.");
+        setError(rejected);
         return;
       }
 
@@ -194,6 +223,16 @@ function SignInFormInner() {
               </div>
             </div>
           </form>
+          {passkeys && (
+            <button
+              type="button"
+              onClick={handlePasskey}
+              disabled={isLoading}
+              className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+            >
+              Sign in with a passkey
+            </button>
+          )}
         </div>
       </div>
     </div>
