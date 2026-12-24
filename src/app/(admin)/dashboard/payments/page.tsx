@@ -215,6 +215,9 @@ export default function PaymentsPage() {
     }
   };
 
+  // Paid and approved, but avry-backend could not be reached to grant it.
+  const grantFailed = selectedPayment?.status === "paid_grant_failed";
+
   const columns: Column<Payment>[] = [
     {
       key: "createdAt",
@@ -455,13 +458,16 @@ export default function PaymentsPage() {
             setDecision({ busy: false, error: null, reason: "" });
           }}
           actions={
-            selectedPayment.status === "awaiting_verification" &&
+            (selectedPayment.status === "awaiting_verification" || grantFailed) &&
             selectedPayment.paymentMethod?.startsWith("manual") ? (
               <div className="rounded-lg border border-blue-500/30 bg-blue-500/[0.07] p-4">
                 <h3 className="text-sm font-semibold text-blue-100">
-                  Manual payment — verify before approving
+                  {grantFailed
+                    ? "Approved, but the customer did not get access"
+                    : "Manual payment — verify before approving"}
                 </h3>
                 <p className="mt-1 text-xs text-blue-200/80">
+                  {grantFailed && "Approve again to retry. It cannot grant twice. "}
                   Match the customer&apos;s reference{" "}
                   <span className="font-mono">
                     {selectedPayment.transactionId || "—"}
@@ -475,7 +481,7 @@ export default function PaymentsPage() {
                     setDecision((d) => ({ ...d, reason: e.target.value, error: null }))
                   }
                   rows={2}
-                  placeholder="Note (required to reject, optional to approve)…"
+                  placeholder={grantFailed ? "Note (optional)…" : "Note (required to reject, optional to approve)…"}
                   className="mt-3 w-full resize-none rounded-lg border border-white/[0.07] bg-white/5 px-3 py-2 text-sm text-gray-200 placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-[#b7cba6]/50"
                 />
                 {decision.error && (
@@ -487,15 +493,17 @@ export default function PaymentsPage() {
                     disabled={decision.busy}
                     className="flex-1 rounded-lg bg-[#b7cba6]/20 px-4 py-2 text-sm font-medium text-[#b7cba6] transition-colors hover:bg-[#b7cba6]/30 disabled:opacity-50"
                   >
-                    {decision.busy ? "Working…" : "Approve & grant"}
+                    {decision.busy ? "Working…" : grantFailed ? "Retry grant" : "Approve & grant"}
                   </button>
-                  <button
-                    onClick={() => decideManual(selectedPayment.orderId, "reject")}
-                    disabled={decision.busy}
-                    className="rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-300 transition-colors hover:bg-red-500/10 disabled:opacity-50"
-                  >
-                    Reject
-                  </button>
+                  {!grantFailed && (
+                    <button
+                      onClick={() => decideManual(selectedPayment.orderId, "reject")}
+                      disabled={decision.busy}
+                      className="rounded-lg border border-red-500/30 px-4 py-2 text-sm font-medium text-red-300 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+                    >
+                      Reject
+                    </button>
+                  )}
                 </div>
               </div>
             ) : undefined
