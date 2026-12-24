@@ -72,7 +72,6 @@ export default function DataTable<T extends Record<string, unknown>>({
   const serverPaged = controlledPage !== undefined && onPageChange !== undefined;
   const serverSorted = sort !== undefined && onSortChange !== undefined;
 
-  const page = serverPaged ? controlledPage! : localPage;
   const activeSort = serverSorted ? sort! : localSort;
 
   // Only sort here when the parent isn't doing it: sorting a single server page
@@ -97,6 +96,8 @@ export default function DataTable<T extends Record<string, unknown>>({
   const totalPages = serverPaged
     ? Math.max(1, controlledTotalPages ?? 1)
     : Math.max(1, Math.ceil(sorted.length / pageSize));
+  // A search can shrink the data below the page being viewed.
+  const page = serverPaged ? controlledPage! : Math.min(localPage, totalPages);
   const paged = serverPaged ? sorted : sorted.slice((page - 1) * pageSize, page * pageSize);
   const total = totalCount ?? sorted.length;
 
