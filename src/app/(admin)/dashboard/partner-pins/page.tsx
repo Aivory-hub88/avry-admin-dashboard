@@ -93,21 +93,11 @@ export default function PartnerPinsPage() {
   useEffect(() => {
     load();
     (async () => {
-      const response = await bffFetch("/api/admin/admin-accounts");
+      const response = await bffFetch("/api/admin/distributors");
       if (!response.ok) return;
       const data = await response.json();
-      const rows: { id: string; account_type?: string; company_name?: string | null }[] =
-        Array.isArray(data.admins) ? data.admins : [];
-      // One entry per company: its logins share the PIN.
-      const byCompany = new Map<string, Partner>();
-      for (const r of rows) {
-        const company = r.company_name?.trim();
-        if (r.account_type !== "partner" || !company) continue;
-        if (!byCompany.has(company.toLowerCase())) {
-          byCompany.set(company.toLowerCase(), { id: r.id, company });
-        }
-      }
-      setPartners([...byCompany.values()].sort((a, b) => a.company.localeCompare(b.company)));
+      const rows: { id: string; company_name: string }[] = data.distributors ?? [];
+      setPartners(rows.map((r) => ({ id: r.id, company: r.company_name })));
     })();
   }, [load]);
 
@@ -248,7 +238,7 @@ export default function PartnerPinsPage() {
               className={inputClass}
             >
               <option value="" className="bg-[#2a2a27]">
-                {partners.length ? "Choose a distributor" : "No partner accounts yet"}
+                {partners.length ? "Choose a distributor" : "No distributors yet"}
               </option>
               {partners.map((p) => (
                 <option key={p.id} value={p.id} className="bg-[#2a2a27]">
