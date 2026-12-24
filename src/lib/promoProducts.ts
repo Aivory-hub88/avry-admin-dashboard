@@ -13,8 +13,8 @@ export const PRODUCT_GROUPS: {
     options: [
       { value: "operational", label: "Operational monthly ($15)" },
       { value: "business", label: "Business monthly ($50)" },
-      { value: "operational_annual", label: "Operational annual ($180)" },
-      { value: "business_annual", label: "Business annual ($600)" },
+      { value: "operational_annual", label: "Operational annual ($162)" },
+      { value: "business_annual", label: "Business annual ($540)" },
     ],
   },
   {
