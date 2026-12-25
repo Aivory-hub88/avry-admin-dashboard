@@ -12,9 +12,9 @@ export const PRODUCT_GROUPS: {
     hint: "subscriptions — discounts the charge it's used on, renewals are full price",
     options: [
       { value: "operational", label: "Operational monthly ($15)" },
-      { value: "business", label: "Business monthly ($50)" },
+      { value: "business", label: "Business monthly ($75)" },
       { value: "operational_annual", label: "Operational annual ($162)" },
-      { value: "business_annual", label: "Business annual ($540)" },
+      { value: "business_annual", label: "Business annual ($810)" },
     ],
   },
   {
