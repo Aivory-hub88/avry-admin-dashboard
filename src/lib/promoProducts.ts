@@ -29,6 +29,28 @@ export const PRODUCT_GROUPS: {
     ],
   },
   {
+    label: "Aivory Suite",
+    hint: "discounts the charge it's used on, renewals are full price",
+    options: [
+      { value: "suite_5", label: "Suite 5, 5 people · 100 GB ($10/month)" },
+      { value: "suite_10", label: "Suite 10, 10 people · 200 GB ($19/month)" },
+      { value: "suite_15", label: "Suite 15, 15 people · 300 GB ($29/month)" },
+      { value: "drive_storage_200", label: "Drive +200 GB ($3/month)" },
+      { value: "drive_storage_500", label: "Drive +500 GB ($6/month)" },
+      { value: "drive_storage_1000", label: "Drive +1 TB ($10/month)" },
+      { value: "drive_storage_2000", label: "Drive +2 TB ($18/month)" },
+    ],
+  },
+  {
+    label: "Aivory Compass",
+    hint: "discounts the charge it's used on, renewals are full price",
+    options: [
+      { value: "compass_starter", label: "Compass Starter ($19/month)" },
+      { value: "compass_growth", label: "Compass Growth ($39/month)" },
+      { value: "compass_team", label: "Compass Team ($69/month)" },
+    ],
+  },
+  {
     label: "One-time",
     options: [
       { value: "ai_starter", label: "Starter Transformation Package ($79)" },
