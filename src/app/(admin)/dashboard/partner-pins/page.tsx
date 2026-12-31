@@ -346,13 +346,25 @@ export default function PartnerPinsPage() {
         )}
         {formError && <p role="alert" className="text-sm text-red-400">{formError}</p>}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-[#b7cba6] px-4 py-2 text-sm font-medium text-[#1d1d1b] disabled:opacity-50"
-        >
-          {busy ? "Working…" : "Generate PIN"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-lg bg-[#b7cba6] px-4 py-2 text-sm font-medium text-[#1d1d1b] disabled:opacity-50"
+          >
+            {busy ? "Working…" : "Generate PIN"}
+          </button>
+          {livePin && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setRevoking(livePin)}
+              className="rounded-lg border border-red-400/50 bg-red-400/10 px-4 py-2 text-sm font-medium text-red-300 transition-colors hover:bg-red-400/20 disabled:opacity-50"
+            >
+              Revoke PIN
+            </button>
+          )}
+        </div>
       </form>
 
       {issued && (
